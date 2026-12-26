@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>GrannyCoop</AssemblyName>
+    <RootNamespace>GrannyCoop</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Everything is referenced from the game folder, so no NuGet restore is needed. -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Granny</GameDir>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <NoWarn>$(NoWarn);CS1701;CS1702;MSB3277</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameDir)\dotnet\System*.dll;$(GameDir)\dotnet\Microsoft.Win32.Primitives.dll;$(GameDir)\dotnet\netstandard.dll;$(GameDir)\dotnet\mscorlib.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\0Harmony.dll;$(GameDir)\BepInEx\core\BepInEx.*.dll;$(GameDir)\BepInEx\core\Il2CppInterop.*.dll;$(GameDir)\BepInEx\core\MonoMod.*.dll" Private="false" />
+    <!-- UnityEngine.dll only repeats a type that UnityEngine.CoreModule.dll already has. -->
+    <Reference Include="$(GameDir)\BepInEx\interop\*.dll" Exclude="$(GameDir)\BepInEx\interop\UnityEngine.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="assets\*.png" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="assets\*.wav" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="Deploy" AfterTargets="Build" Condition="'$(Deploy)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins\GrannyCoop" />
+  </Target>
+</Project>
