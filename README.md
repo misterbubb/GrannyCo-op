@@ -8,10 +8,12 @@ Play [Granny](https://store.steampowered.com/app/962400/Granny/) on Steam with u
 
 ## Install
 
-1. Download the zip from the [latest release](https://github.com/misterbubb/GrannyCo-op/releases/latest).
-2. In Steam, right-click Granny > **Manage** > **Browse local files**.
-3. Extract everything from the zip into that folder.
+1. In Steam, right-click Granny > **Manage** > **Browse local files**. This opens the game folder.
+2. Download [BepInEx 6 (build 794)](https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip) and extract everything into the game folder, so that `winhttp.dll` is next to `Granny.exe`.
+3. Download the mod from the [latest release](https://github.com/misterbubb/GrannyCo-op/releases/latest) and extract it into the game folder too.
 4. Start Granny. The first start takes a minute or two and needs an internet connection.
+
+To update, download the latest release and extract it over the old one.
 
 Everyone needs the same version of the mod.
 
@@ -36,7 +38,7 @@ To play as Granny, the host sets **Granny** to **Player** in the house rules.
 
 ## Uninstall
 
-Delete `winhttp.dll` from the game folder.
+Delete the folder `BepInEx/plugins/GrannyCoop`. To turn off BepInEx as well, delete `winhttp.dll`.
 
 ## Problems?
 

@@ -4,7 +4,7 @@ Bug reports and pull requests are welcome. For bigger changes, please open an is
 
 ## Building
 
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download) and a copy of Granny with the mod installed. Start the game once with the mod, because BepInEx generates the assemblies the project references on first launch.
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download) and a copy of Granny with BepInEx installed (see the [README](README.md)). Start the game once, because BepInEx generates the assemblies the project references on first launch.
 
 ```
 dotnet build -c Release -p:GameDir="C:\Path\To\Granny"
