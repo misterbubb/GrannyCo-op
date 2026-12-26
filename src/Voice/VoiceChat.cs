@@ -362,7 +362,8 @@ namespace GrannyCoop.Voice
             talker.NextThought = Time.unscaledTime + ThinkInterval;
             float volume = CoopConfig.VoiceVolume;
             Puppet puppet = SceneWatcher.InHouse ? PlayerSync.PuppetOf(speaker.Id) : null;
-            bool isGranny = speaker.Status == PlayerStatus.Granny && EnemySync.Granny.IsPresent;
+            bool isGranny = SceneWatcher.InHouse && speaker.Status == PlayerStatus.Granny
+                && EnemySync.Granny is { IsPresent: true };
             if (puppet == null || !puppet.HasPosition || IsGone(speaker) || Round.IsWon)
             {
                 // In the lobby, while loading, and among players who are out.

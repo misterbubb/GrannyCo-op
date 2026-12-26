@@ -38,6 +38,9 @@ namespace GrannyCoop.Game
             return true;
         }
 
+        /// <summary>One choice that does not depend on any other. The same name gives the same result.</summary>
+        public static int Pick(string name, int count) => (int)(Scramble(seed ^ Hash(name)) % (uint)count);
+
         private static uint Hash(string text)
         {
             uint hash = 2166136261;

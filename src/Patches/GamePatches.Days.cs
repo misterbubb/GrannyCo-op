@@ -23,6 +23,7 @@ namespace GrannyCoop
         /// <summary>Holds the first day back until every player has loaded the house.</summary>
         private static bool BeforeFirstDay(startNewDay._Start_d__140 __instance, ref bool __result)
         {
+            if (Session.InGame && __instance.__1__state == 0) GrannyStart.Prepare(__instance.__4__this);
             if (!Session.InGame || __instance.__1__state != 1 || Round.HasBegun) return true;
             __instance.__2__current = null;
             __result = true;
@@ -45,6 +46,7 @@ namespace GrannyCoop
             {
                 Round.OnNewDay();
                 GrannyMode.CountDays(__instance.__4__this);
+                GrannyStart.Prepare(__instance.__4__this);
             }
         }
 

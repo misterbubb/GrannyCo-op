@@ -1,3 +1,4 @@
+using GrannyCoop.Game;
 using GrannyCoop.World;
 using UnityEngine;
 using UnityStandardAssets.Characters.FirstPerson;
@@ -17,6 +18,9 @@ namespace GrannyCoop.Players
         private static FirstPersonController_Egen controller;
         private static lanternController lantern;
         private static flashlightController flashlight;
+        private static bool mustStandUp;
+        private static Vector3 headPosition; // At rest. The landing animation tilts the head.
+        private static Quaternion headRotation;
 
         public static GameObject Object { get; private set; }
         public static Camera View { get; private set; }
@@ -34,6 +38,10 @@ namespace GrannyCoop.Players
             GameCameras.Build(Object.transform);
             lantern = SceneIndex.Script<lanternController>();
             flashlight = SceneIndex.Script<flashlightController>();
+            Transform head = controller.playerLandAnim.transform;
+            headPosition = head.localPosition;
+            headRotation = head.localRotation;
+            mustStandUp = false;
         }
 
         /// <summary>
@@ -78,10 +86,46 @@ namespace GrannyCoop.Players
         /// <summary>Same as when the player opens the trap they are in.</summary>
         public static void GetOutOfTrap(BearTrap trap)
         {
-            crawl.playerIsStuck = false;
-            controller.m_WalkSpeed = IsCrouching ? 2.5f : 6;
+            FreeLegs();
             controller.resetMouse();
             if (trap.allBedButtons != null) trap.allBedButtons.SetActive(true);
+        }
+
+        private static void FreeLegs()
+        {
+            crawl.playerIsStuck = false;
+            controller.m_WalkSpeed = IsCrouching ? 2.5f : 6;
+        }
+
+        /// <summary>
+        /// Lets the player move on a new day, whatever they were caught in. The game forgets to do so in two cases: in
+        /// a trap if they were caught under a bed, and while they were getting up from a fall.
+        /// </summary>
+        public static void OnNewDay()
+        {
+            CoopLog.Info(
+                $"This player was in a trap: {crawl.playerIsStuck}, getting up: {controller.playerLandHard}, legs: "
+                + $"{controller.character.enabled}, speed {controller.m_WalkSpeed}");
+            FreeLegs();
+            controller.playerLandHard = false;
+            controller.resetSwipeToZero = false;
+            controller.playerInFreezetrap = false;
+            controller.character.enabled = true;
+            controller.landHardSound.SetActive(false);
+            controller.playerLandAnim.transform.SetLocalPositionAndRotation(headPosition, headRotation);
+            SceneIndex.Script<EnemyAIGranny>().allBedButtons.SetActive(true);
+            mustStandUp = IsCrouching;
+        }
+
+        /// <summary>
+        /// A player who crouched before hiding under a bed and was caught there would still be crouching the next day.
+        /// The game can only change that while the player is active.
+        /// </summary>
+        public static void Update()
+        {
+            if (!mustStandUp || !IsVisible || Round.DayIsEnding) return;
+            mustStandUp = false;
+            StandUp();
         }
 
         public static bool IsCrouching => crawl.PlayerHukarSig;

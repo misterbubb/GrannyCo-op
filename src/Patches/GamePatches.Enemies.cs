@@ -1,4 +1,7 @@
+using System;
 using GrannyCoop.Enemies;
+using GrannyCoop.Game;
+using GrannyCoop.Net;
 using GrannyCoop.Versus;
 using GrannyCoop.World;
 using Il2CppInterop.Runtime.InteropTypes;
@@ -17,11 +20,18 @@ namespace GrannyCoop
             // These two also wander in a coroutine that keeps running without Update.
             harmony.Patch(Step(typeof(LittleSantaController), "WanderRoutine"), Own(nameof(BeforeSantaWanders)));
             harmony.Patch(Step(typeof(SkeletonWanderer), "WanderRoutine"), Own(nameof(BeforeSkeletonWanders)));
+            foreach (Type script in new[] { typeof(grannyRestart), typeof(RagdollFade), typeof(RagdollShotFade) })
+                Prefix(script, "Update", nameof(BeforeReturn));
             foreach (string way in new[] { "setTime", "setTime2" })
                 harmony.Patch(Method(typeof(grannyRestart), way), postfix: Own(nameof(AfterSetTime)));
             // Granny opens doors on her way, which has to be synced.
             harmony.Patch(Method(typeof(EnemyAIGranny), "FixedUpdate"), Own(nameof(BeforeGranny)),
                 Own(nameof(ExitTouch)));
+        }
+
+        private static void BeforeReturn()
+        {
+            if (Session.InGame && SceneWatcher.InHouse) GrannyStart.HoldBack();
         }
 
         private static void AfterSetTime(grannyRestart __instance) => GrannyMode.AfterSetTime(__instance);

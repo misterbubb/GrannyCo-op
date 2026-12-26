@@ -19,7 +19,8 @@ namespace GrannyCoop.Versus
         private const string DartPrefab = "ShootArrowParent", DartTag = "arrow", TrapTag = "freezetrap",
             NoTag = "Untagged";
         private const float DropHeight = 1.5f;
-        private const float SeesTrapWithin = 30;
+        private const float SeesFreezeWithin = 30;
+        private const float ThawSeconds = 3;
 
         private static readonly List<GrannyGoneText> signs = new List<GrannyGoneText>();
         private static readonly List<freezeTrap> emptyTraps = new List<freezeTrap>();
@@ -29,6 +30,7 @@ namespace GrannyCoop.Versus
         private static bool wasShot, wasFrozen, wasGone, dartIsDue;
         private static int darts, freezes; // Used today.
         private static float sprays;
+        private static float backAt;
         private static Vector3 dartPlace;
 
         public static void Register() => Session.On(Msg.Sprayed, (sender, reader) =>
@@ -45,6 +47,7 @@ namespace GrannyCoop.Versus
             emptyTraps.Clear();
             wasShot = wasFrozen = wasGone = dartIsDue = false;
             darts = freezes = 0;
+            backAt = float.NegativeInfinity;
             if (!GrannyMode.IsOn) return;
             ai = SceneIndex.Script<EnemyAIGranny>();
             pockets = SceneIndex.Script<InventoryController>();
@@ -95,9 +98,10 @@ namespace GrannyCoop.Versus
             ShareSpray();
             if (ai.hitByArrow && !wasShot) OnDart();
             if (ai.freeze && !wasFrozen) OnFreeze();
-            bool isGone = ai.hitByArrow || ai.hitByGun || ai.hitByCar || ai.freeze || ai.bastuKilled;
+            bool isGone = IsGone;
             if (isGone && !wasGone && !GrannyMode.IsGranny)
                 Hud.Announce($"Granny is gone for {Mathf.CeilToInt(GrannyMode.KnockoutLeft)} seconds");
+            if (!isGone && wasGone) backAt = Time.time;
             wasShot = ai.hitByArrow;
             wasFrozen = ai.freeze;
             wasGone = isGone;
@@ -117,9 +121,22 @@ namespace GrannyCoop.Versus
             foreach (freezeTrap trap in emptyTraps)
                 if (trap != null) trap.gameObject.tag = TrapTag;
             emptyTraps.Clear();
+            // The snow of a Christmas ball stays for 200 seconds and would freeze her on the next day.
+            foreach (GrannyFreeze snow in Resources.FindObjectsOfTypeAll<GrannyFreeze>())
+                if (snow.gameObject.activeInHierarchy) Object.Destroy(snow.gameObject);
             dartIsDue = GrannyMode.Settings.Darts > 0 && darts >= GrannyMode.Settings.Darts;
             darts = freezes = 0;
         }
+
+        /// <summary>
+        /// Counts the freeze trap and the snow of the Christmas balls together. She also can't be frozen right after
+        /// she is back, because the snow that got her may still lie there.
+        /// </summary>
+        public static bool CanFreeze => !wasGone && Time.time - backAt > ThawSeconds
+            && (GrannyMode.Settings.Freezes <= 0 || freezes < GrannyMode.Settings.Freezes);
+
+        /// <summary>Something took her out of the house for a while.</summary>
+        public static bool IsGone => ai.hitByArrow || ai.hitByGun || ai.hitByCar || ai.freeze || ai.bastuKilled;
 
         private static void ShareSpray()
         {
@@ -151,14 +168,14 @@ namespace GrannyCoop.Versus
             bool isLast = GrannyMode.Settings.Freezes > 0 && freezes >= GrannyMode.Settings.Freezes;
             CoopLog.Info(
                 $"Granny was frozen for time {freezes} of the "
-                + $"day{(isLast ? ", so the trap is empty until tomorrow" : string.Empty)}");
+                + $"day{(isLast ? ", which was the last time until tomorrow" : string.Empty)}");
             if (!isLast) return;
             foreach (freezeTrap trap in Resources.FindObjectsOfTypeAll<freezeTrap>())
                 if (trap.gameObject.activeInHierarchy) emptyTraps.Add(trap);
             if (Session.Local.Status == PlayerStatus.Alive
-                && Vector3.Distance(LocalPlayer.Feet, EnemySync.Granny.Body.position) < SeesTrapWithin)
+                && Vector3.Distance(LocalPlayer.Feet, EnemySync.Granny.Body.position) < SeesFreezeWithin)
             {
-                Hud.Think("The trap is empty. It needs until tomorrow");
+                Hud.Think("She won't freeze again today");
             }
         }
 

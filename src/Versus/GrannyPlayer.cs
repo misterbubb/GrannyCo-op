@@ -103,6 +103,7 @@ namespace GrannyCoop.Versus
         private static openDoors doors;
         private static BoxCollider sauna;
         private static float saunaSeconds, steamSeconds;
+        private static bool isGone; // Pepper spray only blinds her, so she stays where she is.
         private static readonly List<(Collider Door, float Until)> swingingDoors = new List<(Collider, float)>();
 
         /// <summary>The steam knocked her out. The game's script plays the rest.</summary>
@@ -190,10 +191,12 @@ namespace GrannyCoop.Versus
                     break;
                 case Phase.KnockedOut:
                     SetSpeed(0);
-                    Cover(GrannyMode.KnockoutLeft > 0
-                        ? $"You were knocked out   {Mathf.CeilToInt(GrannyMode.KnockoutLeft)}"
-                        : "You were knocked out");
-                    if (present) TakeOver();
+                    isGone |= WeaponLimits.IsGone;
+                    CoverKnockout();
+                    if (!isGone && !ai.hitByPepperStart) Show("idle"); // The others still see her.
+                    if (!present) break;
+                    if (isGone) body.position = GrannyStart.AfterKnockout();
+                    TakeOver();
                     break;
                 case Phase.Searching:
                     if (!present)
@@ -296,13 +299,17 @@ namespace GrannyCoop.Versus
             foreach (pickupFlashlight script in SceneIndex.Scripts<pickupFlashlight>()) script.enabled = false;
             foreach (pickupLantern script in SceneIndex.Scripts<pickupLantern>()) script.enabled = false;
             foreach (seeBearTrap script in SceneIndex.Scripts<seeBearTrap>()) script.enabled = false;
-            // Her own body has footsteps.
-            foreach (Footsteps script in SceneIndex.Scripts<Footsteps>()) script.enabled = false;
+            foreach (Footsteps script in SceneIndex.Scripts<Footsteps>())
+            {
+                script.enabled = false; // Her own body has footsteps.
+                script.day2 = false; // The limp is for survivors who were caught before.
+                script.day3 = false;
+            }
             LocalPlayer.Hands.SetActive(false);
             controller.fallHurtBad = 1000;
             controller.fallDead = 1000;
             controller.day3 = false;
-            controller.day2 = false; // The limp of a player who was caught before.
+            controller.day2 = false;
 
             if (first) GrannyVoice.OnMorning(); else GrannyVoice.Hush();
             bool looked = GrannyWakeUp.End(out float yaw, out float pitch);
@@ -416,7 +423,16 @@ namespace GrannyCoop.Versus
             HideDoorButton();
             Hud.ShowGive(string.Empty);
             phase = Phase.KnockedOut;
-            Cover("You were knocked out");
+            shownClip = null;
+            isGone = WeaponLimits.IsGone;
+            CoverKnockout();
+        }
+
+        private static void CoverKnockout()
+        {
+            int left = Mathf.CeilToInt(GrannyMode.KnockoutLeft);
+            Cover((isGone ? "You were knocked out" : "Pepper spray! You can't see")
+                + (left > 0 ? $"   {left}" : string.Empty));
         }
 
         /// <summary>Restores the normal player.</summary>

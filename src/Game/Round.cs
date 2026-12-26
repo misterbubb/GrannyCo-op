@@ -123,6 +123,7 @@ namespace GrannyCoop.Game
         /// </summary>
         public static void Update()
         {
+            LocalPlayer.Update();
             if (!mustWake || Time.unscaledTime - dayEndedAt < LongestNight) return;
             mustWake = false;
             if (!DayIsEnding || IsWon || IsGameOver) return;
@@ -140,6 +141,7 @@ namespace GrannyCoop.Game
             CoopLog.Info($"The next day begins for this player{wait}");
             mustWake = false;
             DayIsEnding = false;
+            LocalPlayer.OnNewDay();
             Exits.OnNewDay();
             PlayerSync.OnNewDay();
             CatchScene.OnNewDay();
@@ -247,6 +249,7 @@ namespace GrannyCoop.Game
             DayIsEnding = true;
             dayEndedAt = Time.unscaledTime;
             mustWake = !isLost && !GrannyMode.IsGranny;
+            GrannyStart.OnDayEnded();
             if (hadEscaped) Exits.WakeUpAgain();
             else if (isUp) EscapeTimer.ShutIn();
             if (GrannyMode.IsGranny) GrannyPlayer.EndDay();

@@ -50,18 +50,16 @@ namespace GrannyCoop.Enemies
         private bool IsStruck =>
             ai.hitByArrow || ai.hitByGun || ai.hitByCar || ai.hitByPepperStart || ai.freeze || ai.bastuKilled;
 
-        /// <summary>
-        /// After pepper spray she stumbles around at random, which has to be the same for everyone.
-        /// </summary>
-        private bool IsBlind => ai.hitByPepper && !IsStruck;
-
+        // After pepper spray the AI stumbles around at random. Only her owner runs that, so everyone sees the same.
         private bool IsHit => IsStruck || ai.hitByPepper;
 
         public bool IsKnockedOut => IsHit;
 
-        /// <summary>With a player Granny, the game's script only runs while she is knocked out.</summary>
-        public override bool ShouldThink =>
-            IsStruck || IsMine && (!GrannyMode.IsOn || IsBlind || GrannyPlayer.IsSteamed);
+        /// <summary>
+        /// With a player Granny, the game's script only runs while she is knocked out. It must not run while she is
+        /// blind, because it would try to walk around with her.
+        /// </summary>
+        public override bool ShouldThink => IsStruck || IsMine && (!GrannyMode.IsOn || GrannyPlayer.IsSteamed);
 
         protected override bool IsHunting => GrannyMode.IsOn ? GrannyPlayer.IsChasing : ai.huntPlayer;
 

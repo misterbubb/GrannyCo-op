@@ -84,7 +84,7 @@ namespace GrannyCoop.Versus
 
         private static byte grannyId = Nobody;
         private static EnemyAIGranny ai;
-        private static bool introduced, chased, bodyFades;
+        private static bool introduced, chased, bodyFades, isLate;
         private static float downSince;     // 0 while she is up.
 
         public static GrannyModeSettings Settings { get; private set; } = GrannyModeSettings.Standard;
@@ -173,7 +173,8 @@ namespace GrannyCoop.Versus
             if (!IsOn) return;
             TimeKnockout();
             WeaponLimits.Update();
-            if (ai.hitByPepper) ai.blindTimer = Mathf.Min(ai.blindTimer, Settings.KnockoutSeconds);
+            // The game's script would count this down, but it does not run for a player Granny.
+            if (IsGranny && ai.hitByPepper && !ai.hitByPepperStart && KnockoutLeft <= 0) ai.hitByPepper = false;
             AntiCamping.Update();
             GrannyCollision.Update();
             StrikingClock.Update();
@@ -189,7 +190,7 @@ namespace GrannyCoop.Versus
             Hud.Announce($"{Session.Find(grannyId)?.Name} is Granny");
         }
 
-        private const float BodyFadeSeconds = 5;
+        private const float BodyFadeSeconds = 5, LateSeconds = 2;
 
         /// <summary>Seconds until she is back.</summary>
         public static float KnockoutLeft =>
@@ -213,12 +214,18 @@ namespace GrannyCoop.Versus
             {
                 downSince = Time.time;
                 bodyFades = false;
+                isLate = false;
             }
             if (!bodyFades && KnockoutLeft <= BodyFadeSeconds) bodyFades = FadeBody();
+            if (isLate || Time.time - downSince < Settings.KnockoutSeconds + LateSeconds) return;
+            isLate = true;
+            CoopLog.Warn(
+                $"Granny should be back by now. Body found: {bodyFades}, arrow {ai.hitByArrow}, gun {ai.hitByGun}, car "
+                + $"{ai.hitByCar}, pepper {ai.hitByPepperStart}, frozen {ai.freeze}, sauna {ai.bastuKilled}");
         }
 
         /// <summary>The game uses different ragdolls for darts, shots and ice.</summary>
-        private static bool FadeBody()
+        internal static bool FadeBody()
         {
             RagdollFade fallen = GameObject.Find("GrannyRagdoll(Clone)")?.GetComponentInChildren<RagdollFade>(true);
             RagdollShotFade shot =
@@ -236,8 +243,8 @@ namespace GrannyCoop.Versus
             }
             else if (frozen != null)
             {
-                if (frozen.haveBreaked) return true; // Someone has walked into it already.
-                frozen.startBrake();
+                // It may have shattered by falling over. The game would still leave the pieces for half a minute.
+                if (!frozen.haveBreaked) frozen.startBrake();
                 frozen.StartCoroutine(frozen.Destroytimer());
             }
             else

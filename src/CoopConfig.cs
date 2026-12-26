@@ -178,7 +178,7 @@ namespace GrannyCoop
             sprays = Bind("Sprays", defaults.Sprays,
                 "Uses of the pepper spray, shared by all survivors. 0 gives everyone the game's five.");
             freezes = Bind("FreezesPerDay", defaults.Freezes,
-                "Uses of the freeze trap on Granny per day. 0 means no limit.");
+                "Times Granny can be frozen per day, by the trap or by snow. 0 means no limit.");
         }
 
         /// <summary>The player's usual loudness on this microphone, or 0 if it is not known yet.</summary>

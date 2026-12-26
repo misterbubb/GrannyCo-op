@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace GrannyCoop
 {
-    [BepInPlugin(Id, "Granny Co-op", "1.0.0")]
+    [BepInPlugin(Id, "Granny Co-op", "1.0.5")]
     [BepInProcess("Granny.exe")]
     public sealed class Plugin : BasePlugin
     {

@@ -19,13 +19,13 @@ namespace GrannyCoop.Versus
 
         // Parts of the navigation mesh that are not connected to Granny's own. None of these overlap a place she can
         // walk.
-        private static readonly (string Name, Bounds Area)[] cutOff =
+        private static readonly (string Name, Vector3 Low, Vector3 High)[] cutOff =
         {
-            ("the spider's tunnels", Between(-20, 1.9f, -41, 41, 5.5f, -8)),
-            ("the tunnel by the old house", Between(-19, 9, -40, -11.5f, 11.6f, -33)),
-            ("the end of the tunnels", Between(13, 2, -61, 41, 12, -40.35f)),
-            ("the crawlspace beside the cellar", Between(8.6f, 6.8f, -3, 11.6f, 9.5f, 8.9f)),
-            ("the crawlspace behind the cellar", Between(-4.5f, 6.8f, 9.9f, 2.8f, 9.5f, 12)),
+            ("the spider's tunnels", new Vector3(-20, 1.9f, -41), new Vector3(41, 5.5f, -8)),
+            ("the tunnel by the old house", new Vector3(-19, 9, -40), new Vector3(-11.5f, 11.6f, -33)),
+            ("the end of the tunnels", new Vector3(13, 2, -61), new Vector3(41, 12, -40.35f)),
+            ("the crawlspace beside the cellar", new Vector3(8.6f, 6.8f, -3), new Vector3(11.6f, 9.5f, 8.9f)),
+            ("the crawlspace behind the cellar", new Vector3(-4.5f, 6.8f, 9.9f), new Vector3(2.8f, 9.5f, 12)),
         };
 
         // The last position on the navigation mesh, and the last one with solid ground below.
@@ -44,7 +44,8 @@ namespace GrannyCoop.Versus
         public static bool Correct(Vector3 feet, out Vector3 allowed)
         {
             allowed = feet;
-            string place = CutOffAt(feet);
+            // The last known position is always a fair one. If it counts as cut off, don't trap her there.
+            string place = CutOffAt(known) == null ? CutOffAt(feet) : null;
             if (place == null && IsOnMap(feet, out _))
             {
                 known = firm = feet;
@@ -85,16 +86,21 @@ namespace GrannyCoop.Versus
             Physics.Raycast(feet + Vector3.up * KneeHeight, Vector3.down, KneeHeight + DeepestStep, Walls,
                 QueryTriggerInteraction.Ignore);
 
+        /// <summary>
+        /// Compares the coordinates itself, because Bounds.Contains is unreliable here: Il2CppInterop reads its
+        /// one-byte result as four bytes and nearly always returns true.
+        /// </summary>
         private static string CutOffAt(Vector3 feet)
         {
-            foreach ((string name, Bounds area) in cutOff) if (area.Contains(feet)) return name;
+            foreach ((string name, Vector3 low, Vector3 high) in cutOff)
+            {
+                if (feet.x >= low.x && feet.x <= high.x && feet.y >= low.y && feet.y <= high.y
+                    && feet.z >= low.z && feet.z <= high.z)
+                {
+                    return name;
+                }
+            }
             return null;
-        }
-
-        private static Bounds Between(float x0, float y0, float z0, float x1, float y1, float z1)
-        {
-            Vector3 low = new Vector3(x0, y0, z0), high = new Vector3(x1, y1, z1);
-            return new Bounds((low + high) / 2, high - low);
         }
 
         private static void Tell(string what)

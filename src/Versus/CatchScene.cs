@@ -92,6 +92,9 @@ namespace GrannyCoop.Versus
             else if (ai.hidingUnderBed2) bed.GetComponent<bedEyes2>().lookAtGranny = true;
             else bed.GetComponent<bedEyes3>().lookAtGranny = true;
             bed.GetComponentInChildren<soundEffectsBeds>().playerCaught();
+            // Or the player could still climb out while the screen goes black. The scene turns it on again.
+            ai.allBedButtons.SetActive(false);
+            ai.optionButton.SetActive(false);
             playerCaughtUnderBed under = SceneIndex.Script<playerCaughtUnderBed>();
             under.StartCoroutine(under.EndDayUnderBed());
         }

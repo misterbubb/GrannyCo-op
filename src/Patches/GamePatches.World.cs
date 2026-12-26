@@ -45,12 +45,11 @@ namespace GrannyCoop
             RecordTouch(typeof(DeliverShotgunParts), "OnTriggerStay");
             foreach (Type trigger in new[]
             {
-                typeof(openSecretDoorTrigger), typeof(triggerFallFloor), typeof(skullTrigger), typeof(disableKinematic),
-                    typeof(carbumberTrigger),
-                typeof(pushGaller), typeof(OpenCloseDoors), typeof(OpenCloseSmallDoors), typeof(prisonDoorOpenClose),
-                    typeof(momStartCrawl),
+                typeof(openSecretDoorTrigger), typeof(triggerFallFloor), typeof(skullTrigger),
+                typeof(disableKinematic), typeof(carbumberTrigger), typeof(pushGaller), typeof(OpenCloseDoors),
+                typeof(OpenCloseSmallDoors), typeof(prisonDoorOpenClose), typeof(momStartCrawl),
                 typeof(ventSnurraTrigger), typeof(GrannyHear), typeof(BearTrap), typeof(rivNerTavla),
-                    typeof(startMomSpiderTrigger),
+                typeof(startMomSpiderTrigger),
             })
             {
                 RecordTouch(trigger, "OnTriggerEnter");
@@ -60,6 +59,8 @@ namespace GrannyCoop
             RecordDelayed(typeof(EnemyAIGranny), "dropBearTrap");
             Record(typeof(BearTrap), "beartrapDestroyed");
             Prefix(typeof(BearTrap), "Update", nameof(BeforeTrap));
+            Prefix(typeof(freezeTrap), "OnTriggerEnter", nameof(BeforeFreeze));
+            Prefix(typeof(GrannyFreeze), "OnTriggerEnter", nameof(BeforeFreeze)); // The snow of a Christmas ball.
 
             // Teddy placed at the start of a day
             harmony.Patch(Step(typeof(startNewDay), "newDay"), Own(nameof(BeforeCommonSpawns)),
@@ -82,6 +83,9 @@ namespace GrannyCoop
             harmony.Patch(Method(script, method), Own(nameof(EnterTouch)), Own(nameof(ExitTouch)));
 
         private static void BeforeTrap(BearTrap __instance) => GrannyTraps.KeepSet(__instance);
+
+        private static bool BeforeFreeze(Collider other) =>
+            !SceneWatcher.InHouse || !GrannyMode.IsOn || !other.CompareTag("granny") || WeaponLimits.CanFreeze;
 
         private static void EnterScope() => WorldCapture.EnterScope();
         private static void ExitScope() => WorldCapture.ExitScope();
